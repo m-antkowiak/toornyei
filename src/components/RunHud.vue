@@ -157,23 +157,6 @@ const championUpgradeLabels: Record<ChampionUpgradeKind, string> = {
     </section>
 
     <section class="panel">
-      <h2>Champion Upgrades</h2>
-      <ul class="upgrade-list">
-        <li v-for="kind in CHAMPION_UPGRADE_KINDS" :key="kind" class="upgrade-row">
-          <span
-            >{{ championUpgradeLabels[kind] }} (Lv {{ progression.championUpgrades[kind] }})</span
-          >
-          <button
-            :disabled="progression.experience < progression.championUpgradeCostOf(kind)"
-            @click="progression.didPurchaseChampionUpgrade(kind)"
-          >
-            Upgrade ({{ formatNumber(progression.championUpgradeCostOf(kind)) }} exp)
-          </button>
-        </li>
-      </ul>
-    </section>
-
-    <section class="panel">
       <h2>Passive Growth</h2>
       <ul class="upgrade-list">
         <li v-for="kind in passiveKinds" :key="kind" class="upgrade-row">
