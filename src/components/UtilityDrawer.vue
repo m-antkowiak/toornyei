@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { useDrawerDismiss } from '@/composables/useDrawerDismiss'
 import { useRunStore } from '@/stores/run'
-import { useShopStore } from '@/stores/shop'
+import { useDrawersStore } from '@/stores/drawers'
 import { usePrestigeStore } from '@/stores/prestige'
 import PrestigeSection from '@/components/PrestigeSection.vue'
 import SetupSection from '@/components/SetupSection.vue'
 import DevelopmentHardReset from '@/components/DevelopmentHardReset.vue'
 
 const run = useRunStore()
-const shop = useShopStore()
+const drawers = useDrawersStore()
 const prestige = usePrestigeStore()
 const drawerElement = useTemplateRef<HTMLElement>('drawer')
 
-const isOpen = computed(() => shop.openDrawer === 'utility')
-const isRunOver = computed(() => run.runStatus === 'defeated' || run.runStatus === 'victorious')
+const isOpen = computed(() => drawers.openDrawer === 'utility')
+
+useDrawerDismiss(drawerElement, isOpen, drawers.close)
 
 const runStatusLabels = {
   setup: 'Setup',
@@ -21,39 +23,17 @@ const runStatusLabels = {
   defeated: 'Defeated',
   victorious: 'Victorious',
 } as const
-
-function closeOnOutsideClick(event: MouseEvent) {
-  if (!isOpen.value || !drawerElement.value) return
-  if (event.composedPath().includes(drawerElement.value)) return
-  shop.closeDrawer()
-}
-
-function closeOnEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && isOpen.value) shop.closeDrawer()
-}
-
-onMounted(() => {
-  document.addEventListener('click', closeOnOutsideClick)
-  document.addEventListener('keydown', closeOnEscape)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', closeOnOutsideClick)
-  document.removeEventListener('keydown', closeOnEscape)
-})
 </script>
 
 <template>
   <aside
     ref="drawer"
     class="utility-drawer"
-    :class="{ open: isOpen, attention: shop.isRunEndPending }"
+    :class="{ open: isOpen, attention: drawers.isRunEndPending }"
     aria-label="Run menu"
   >
     <div class="drawer-tab">
-      <button class="flag" :aria-expanded="isOpen" @click="shop.toggleDrawer('utility')">
-        Menu
-      </button>
+      <button class="flag" :aria-expanded="isOpen" @click="drawers.toggle('utility')">Menu</button>
       <span v-if="prestige.isAvailable" class="prestige-badge" aria-label="Prestige available"
         >★</span
       >
@@ -61,12 +41,14 @@ onBeforeUnmount(() => {
 
     <header class="drawer-head">
       <h2>Run menu</h2>
-      <span class="chip" :class="{ ended: isRunOver }">{{ runStatusLabels[run.runStatus] }}</span>
+      <span class="chip" :class="{ ended: run.isRunOver }">{{
+        runStatusLabels[run.runStatus]
+      }}</span>
     </header>
 
     <div class="drawer-body">
       <PrestigeSection />
-      <section v-if="isRunOver" class="drawer-section">
+      <section v-if="run.isRunOver" class="drawer-section">
         <h3>Run finished</h3>
         <div class="big-actions">
           <button class="primary" @click="run.restart()">
@@ -75,7 +57,7 @@ onBeforeUnmount(() => {
           <button @click="run.edit()">Edit<small>Change your Setup</small></button>
         </div>
       </section>
-      <SetupSection v-if="run.runStatus === 'setup'" />
+      <SetupSection v-if="run.runStatus === 'setup' || run.isRunOver" />
     </div>
 
     <footer class="drawer-foot">

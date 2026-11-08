@@ -2,13 +2,13 @@
 import { watch } from 'vue'
 import { formatNumber } from '@/domain/format'
 import { usePrestigeStore } from '@/stores/prestige'
-import { useShopStore } from '@/stores/shop'
+import { useDrawersStore } from '@/stores/drawers'
 
 const prestige = usePrestigeStore()
-const shop = useShopStore()
+const drawers = useDrawersStore()
 
 watch(
-  () => shop.openDrawer,
+  () => drawers.openDrawer,
   (drawer) => {
     if (drawer !== 'utility') prestige.disarm()
   },

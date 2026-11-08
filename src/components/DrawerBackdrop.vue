@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { useShopStore } from '@/stores/shop'
+import { useDrawersStore } from '@/stores/drawers'
 
-const shop = useShopStore()
+const drawers = useDrawersStore()
 </script>
 
 <template>
   <div
     class="drawer-backdrop"
-    :class="{ visible: shop.openDrawer !== undefined }"
+    :class="{ visible: drawers.openDrawer !== undefined }"
     aria-hidden="true"
-    @click="shop.closeDrawer()"
+    @click="drawers.close()"
   />
 </template>
 

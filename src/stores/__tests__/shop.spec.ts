@@ -1,40 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useShopStore } from '../shop'
 import { useProgressionStore } from '../progression'
-import { useRunStore } from '../run'
-import { useSetupStore, ENEMY_SLOT_COUNT } from '../setup'
-import { ENEMY_CATALOG } from '@/domain/catalog'
-
-const WHOLE_BRACKET_MS = 60_000
-
-function placeGrunts() {
-  const setup = useSetupStore()
-  for (let slot = 0; slot < ENEMY_SLOT_COUNT; slot++) setup.didPlaceType(slot, 'grunt')
-}
-
-function gruntProgress() {
-  return useProgressionStore().enemyProgress[
-    ENEMY_CATALOG.findIndex((type) => type.id === 'grunt')
-  ]!
-}
-
-function loseRun() {
-  const run = useRunStore()
-  run.champion.baseStats.damage = 5
-  run.champion.baseStats.hp = 10
-  gruntProgress().baseStats.damage = 1000
-  run.commitToFight()
-  vi.advanceTimersByTime(WHOLE_BRACKET_MS)
-}
-
-function winRun() {
-  const run = useRunStore()
-  run.champion.baseStats.damage = 1000
-  run.champion.baseStats.hp = 100_000
-  run.commitToFight()
-  vi.advanceTimersByTime(WHOLE_BRACKET_MS)
-}
 
 describe('shop store', () => {
   beforeEach(() => {
@@ -71,13 +38,13 @@ describe('shop store', () => {
         statBefore: 20,
         statAfter: 24,
         cost: 24,
-        ringFill: 1,
+        progress: 1,
         shortfall: 0,
         affordable: true,
       })
     })
 
-    it('reports the shortfall and partial ring fill of an unaffordable fixed batch', () => {
+    it('reports the shortfall and partial progress of an unaffordable fixed batch', () => {
       const shop = useShopStore()
       useProgressionStore().grantExperience(30)
       shop.selectBuyQuantity(5)
@@ -85,7 +52,7 @@ describe('shop store', () => {
       expect(shop.previews.damage).toMatchObject({
         count: 5,
         cost: 100,
-        ringFill: 0.3,
+        progress: 0.3,
         shortfall: 70,
         affordable: false,
       })
@@ -113,7 +80,7 @@ describe('shop store', () => {
         count: 1,
         levelAfter: 1,
         cost: 10,
-        ringFill: 0.4,
+        progress: 0.4,
         shortfall: 6,
         affordable: false,
       })
@@ -127,7 +94,7 @@ describe('shop store', () => {
       expect(shop.previews.damage.statAfter).toBeCloseTo(24.2)
     })
 
-    it('reports whether any stat is affordable at the chosen quantity', () => {
+    it('reports whether any stat has one level affordable, whatever the chosen quantity', () => {
       const shop = useShopStore()
       const progression = useProgressionStore()
       expect(shop.isAnyAffordable).toBe(false)
@@ -136,7 +103,8 @@ describe('shop store', () => {
       expect(shop.isAnyAffordable).toBe(true)
 
       shop.selectBuyQuantity(10)
-      expect(shop.isAnyAffordable).toBe(false)
+      expect(shop.previews.damage.affordable).toBe(false)
+      expect(shop.isAnyAffordable).toBe(true)
     })
 
     it('follows the experience and quantity as they change', () => {
@@ -190,141 +158,6 @@ describe('shop store', () => {
     })
   })
 
-  describe('drawers', () => {
-    it('starts with every drawer closed', () => {
-      const shop = useShopStore()
-      expect(shop.openDrawer).toBeUndefined()
-    })
-
-    it('opens the utility drawer on a toggle and closes it on the next', () => {
-      const shop = useShopStore()
-
-      shop.toggleDrawer('utility')
-      expect(shop.openDrawer).toBe('utility')
-
-      shop.toggleDrawer('utility')
-      expect(shop.openDrawer).toBeUndefined()
-    })
-
-    it('keeps at most one drawer open, so opening one closes the other', () => {
-      const shop = useShopStore()
-
-      shop.toggleDrawer('shop')
-      expect(shop.openDrawer).toBe('shop')
-
-      shop.toggleDrawer('utility')
-      expect(shop.openDrawer).toBe('utility')
-
-      shop.toggleDrawer('shop')
-      expect(shop.openDrawer).toBe('shop')
-    })
-
-    it('closes the open drawer', () => {
-      const shop = useShopStore()
-      shop.toggleDrawer('utility')
-
-      shop.closeDrawer()
-      expect(shop.openDrawer).toBeUndefined()
-    })
-  })
-
-  describe('utility drawer on Run end', () => {
-    beforeEach(() => {
-      vi.useFakeTimers()
-      placeGrunts()
-    })
-
-    afterEach(() => {
-      vi.useRealTimers()
-    })
-
-    it('opens when a Run ends in defeat', () => {
-      const shop = useShopStore()
-
-      loseRun()
-
-      expect(useRunStore().runStatus).toBe('defeated')
-      expect(shop.openDrawer).toBe('utility')
-    })
-
-    it('opens when a Run ends in victory', () => {
-      const shop = useShopStore()
-
-      winRun()
-
-      expect(useRunStore().runStatus).toBe('victorious')
-      expect(shop.openDrawer).toBe('utility')
-    })
-
-    it('swaps an open shop drawer for the utility drawer when a Run ends', () => {
-      const shop = useShopStore()
-      shop.toggleDrawer('shop')
-
-      loseRun()
-
-      expect(shop.openDrawer).toBe('utility')
-    })
-
-    it('never opens the shop drawer on its own', () => {
-      const shop = useShopStore()
-      const run = useRunStore()
-      const progression = useProgressionStore()
-      const openedDrawers: unknown[] = []
-      shop.$subscribe(
-        () => {
-          openedDrawers.push(shop.openDrawer)
-        },
-        { flush: 'sync' },
-      )
-
-      progression.grantExperience(1000)
-      run.commitToFight()
-      vi.advanceTimersByTime(500)
-      loseRun()
-      shop.closeDrawer()
-      run.restart()
-      vi.advanceTimersByTime(WHOLE_BRACKET_MS)
-      run.edit()
-      winRun()
-
-      expect(openedDrawers).not.toContain('shop')
-    })
-
-    it('stays closed on committing, fighting, Restart and Edit', () => {
-      const shop = useShopStore()
-      const run = useRunStore()
-
-      run.commitToFight()
-      vi.advanceTimersByTime(500)
-      expect(shop.openDrawer).toBeUndefined()
-
-      loseRun()
-      shop.closeDrawer()
-      run.restart()
-      expect(shop.openDrawer).toBeUndefined()
-
-      vi.advanceTimersByTime(WHOLE_BRACKET_MS)
-      shop.closeDrawer()
-      run.edit()
-      expect(shop.openDrawer).toBeUndefined()
-    })
-
-    it('calls for attention while closed after a Run ended, until the next Run begins', () => {
-      const shop = useShopStore()
-      const run = useRunStore()
-      expect(shop.isRunEndPending).toBe(false)
-
-      loseRun()
-      expect(shop.isRunEndPending).toBe(false)
-
-      shop.closeDrawer()
-      expect(shop.isRunEndPending).toBe(true)
-
-      run.edit()
-      expect(shop.isRunEndPending).toBe(false)
-    })
-  })
-
   describe('passive unlocks', () => {
     it('offers an unlock for each locked stat with an action source', () => {
       const shop = useShopStore()
@@ -348,7 +181,7 @@ describe('shop store', () => {
       const progression = useProgressionStore()
       progression.grantExperience(70)
 
-      expect(shop.didUnlockPassive('damage')).toBe(true)
+      expect(progression.didUnlockPassive('damage')).toBe(true)
       expect(shop.passiveUnlocks.damage).toBeUndefined()
       expect(progression.experience).toBe(20)
       expect(shop.passiveUnlocks.hp).toEqual({ cost: 50, affordable: false, shortfall: 30 })
@@ -356,9 +189,10 @@ describe('shop store', () => {
 
     it('refuses an unlock the player cannot afford', () => {
       const shop = useShopStore()
-      useProgressionStore().grantExperience(10)
+      const progression = useProgressionStore()
+      progression.grantExperience(10)
 
-      expect(shop.didUnlockPassive('damage')).toBe(false)
+      expect(progression.didUnlockPassive('damage')).toBe(false)
       expect(shop.passiveUnlocks.damage).toBeDefined()
     })
   })
