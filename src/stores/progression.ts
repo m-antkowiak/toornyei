@@ -12,9 +12,12 @@ import {
   type PassiveGrowthState,
 } from '@/domain/passiveGrowth'
 import {
+  championUpgradeBatch,
   championUpgradeCost,
   CHAMPION_UPGRADE_KINDS,
   createChampionUpgradeLevels,
+  type BuyQuantity,
+  type ChampionUpgradeBatch,
   type ChampionUpgradeKind,
 } from '@/domain/championUpgrade'
 
@@ -206,12 +209,22 @@ export const useProgressionStore = defineStore('progression', () => {
     return championUpgradeCost(kind, championUpgrades.value[kind])
   }
 
-  function didPurchaseChampionUpgrade(kind: ChampionUpgradeKind): boolean {
-    const cost = championUpgradeCostOf(kind)
-    if (experience.value < cost) return false
+  function championUpgradeBatchOf(
+    kind: ChampionUpgradeKind,
+    quantity: BuyQuantity,
+  ): ChampionUpgradeBatch {
+    return championUpgradeBatch(kind, championUpgrades.value[kind], experience.value, quantity)
+  }
 
-    experience.value -= cost
-    championUpgrades.value[kind] += 1
+  function didPurchaseChampionUpgrade(
+    kind: ChampionUpgradeKind,
+    quantity: BuyQuantity = 1,
+  ): boolean {
+    const batch = championUpgradeBatchOf(kind, quantity)
+    if (experience.value < batch.cost) return false
+
+    experience.value -= batch.cost
+    championUpgrades.value[kind] += batch.count
     return true
   }
 
@@ -256,6 +269,7 @@ export const useProgressionStore = defineStore('progression', () => {
     upgradeCostOf,
     didPurchaseEnemyUpgrade,
     championUpgradeCostOf,
+    championUpgradeBatchOf,
     didPurchaseChampionUpgrade,
   }
 })
