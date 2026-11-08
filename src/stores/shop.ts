@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import {
   applyChampionUpgrades,
@@ -25,11 +25,34 @@ export interface ChampionUpgradePreview {
   affordable: boolean
 }
 
+export type Drawer = 'utility'
+
 export const useShopStore = defineStore('shop', () => {
   const progression = useProgressionStore()
   const run = useRunStore()
 
   const buyQuantity = ref<BuyQuantity>(1)
+  const openDrawer = ref<Drawer>()
+
+  function toggleDrawer(drawer: Drawer) {
+    openDrawer.value = openDrawer.value === drawer ? undefined : drawer
+  }
+
+  function closeDrawer() {
+    openDrawer.value = undefined
+  }
+
+  const isRunOver = computed(() => run.runStatus === 'defeated' || run.runStatus === 'victorious')
+
+  watch(
+    isRunOver,
+    (isOver) => {
+      if (isOver) openDrawer.value = 'utility'
+    },
+    { flush: 'sync' },
+  )
+
+  const isRunEndPending = computed(() => isRunOver.value && openDrawer.value !== 'utility')
 
   function selectBuyQuantity(quantity: BuyQuantity) {
     buyQuantity.value = quantity
@@ -87,6 +110,10 @@ export const useShopStore = defineStore('shop', () => {
     previews,
     visibleKinds,
     didBuy,
+    openDrawer,
+    toggleDrawer,
+    closeDrawer,
+    isRunEndPending,
   }
 })
 

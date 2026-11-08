@@ -3,6 +3,7 @@ import BracketCanvas from '@/components/BracketCanvas.vue'
 import RunHud from '@/components/RunHud.vue'
 import MatchModifierTray from '@/components/MatchModifierTray.vue'
 import UpgradeTabs from '@/components/UpgradeTabs.vue'
+import UtilityDrawer from '@/components/UtilityDrawer.vue'
 </script>
 
 <template>
@@ -16,6 +17,8 @@ import UpgradeTabs from '@/components/UpgradeTabs.vue'
     <MatchModifierTray />
 
     <UpgradeTabs />
+
+    <UtilityDrawer />
   </main>
 </template>
 

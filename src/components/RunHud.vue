@@ -64,10 +64,8 @@ function hardReset() {
       <div v-if="run.runStatus === 'setup'" class="post-run-controls">
         <button :disabled="!setup.isComplete" @click="run.commitToFight()">Commit to Fight</button>
       </div>
-      <div v-else-if="run.runStatus !== 'active'" class="post-run-controls">
-        <button @click="run.restart()">Restart</button>
-        <button @click="run.edit()">Edit</button>
-        <button v-if="run.runStatus === 'victorious'" @click="run.prestige()">Prestige</button>
+      <div v-else-if="run.runStatus === 'victorious'" class="post-run-controls">
+        <button @click="run.prestige()">Prestige</button>
       </div>
     </section>
 
