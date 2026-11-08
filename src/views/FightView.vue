@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BracketCanvas from '@/components/BracketCanvas.vue'
 import RunHud from '@/components/RunHud.vue'
+import MatchModifierTray from '@/components/MatchModifierTray.vue'
 </script>
 
 <template>
@@ -10,6 +11,8 @@ import RunHud from '@/components/RunHud.vue'
     </div>
 
     <RunHud />
+
+    <MatchModifierTray />
   </main>
 </template>
 
