@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PROTOTYPE, throwaway: edge drawer and upgrade tabs (issue 27)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #181818; --bg-soft: #222; --bg-mute: #2c2c2c; --text: #ebebeb; --dim: rgba(235,235,235,.6);
+    --border: rgba(84,84,84,.65); --accent: hsl(160,100%,37%); --gold: #f5b73b;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px system-ui, sans-serif; height: 100vh; overflow: hidden; }
+  button { font: inherit; color: inherit; background: var(--bg-mute); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .7rem; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  .stage { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--dim); }
+  .stage h1 { font-size: 1rem; color: var(--text); margin-bottom: .5rem; }
+  .fixed-hud { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: .6rem; align-items: center; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .9rem; }
+  .fixed-hud b { color: var(--accent); }
+  .controls { position: absolute; bottom: 4.5rem; left: 50%; transform: translateX(-50%); display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+
+  .drawer { position: absolute; top: 0; bottom: 0; left: 0; width: 300px; background: var(--bg-soft); border-right: 1px solid var(--border); transform: translateX(-100%); transition: transform .35s cubic-bezier(.2,.9,.3,1); z-index: 20; display: flex; flex-direction: column; box-shadow: none; }
+  .drawer.open { transform: translateX(0); box-shadow: 8px 0 30px rgba(0,0,0,.45); }
+  .drawer-head { padding: 1.1rem 1.1rem .9rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .drawer-head h2 { font-size: 1rem; letter-spacing: .02em; }
+  .chip { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .2rem .55rem; border-radius: 999px; background: var(--bg-mute); color: var(--dim); }
+  .chip.ended { background: rgba(255,92,92,.18); color: #ff8a8a; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 1.2rem; }
+  .drawer h3 { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); margin-bottom: .55rem; }
+  .big-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .big-actions button { padding: .8rem .5rem; font-weight: 700; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: .15rem; transition: transform .15s, background .2s, border-color .2s; }
+  .big-actions button small { font-weight: 400; font-size: .68rem; color: var(--dim); }
+  .big-actions button:hover { transform: translateY(-2px); border-color: #7aa7ff; }
+  .big-actions .primary { background: linear-gradient(180deg, #8fb2ff, #6f98f5); color: #0b1230; border-color: #7aa7ff; }
+  .big-actions .primary small { color: rgba(11,18,48,.7); }
+  .save-row { display: flex; gap: .5rem; margin-bottom: .7rem; }
+  .save-row input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: .4rem .6rem; font: inherit; }
+  .setup-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+  .setup-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .5rem .6rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; transition: border-color .2s; }
+  .setup-list li:hover { border-color: #7aa7ff; }
+  .setup-list .tag { font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin-left: .4rem; }
+  .drawer-foot { padding: .9rem 1.1rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: .6rem; }
+  .danger { width: 100%; border-style: dashed; border-color: rgba(255,92,92,.5); color: #ff8a8a; background: transparent; }
+  .danger:hover { background: rgba(255,92,92,.12); }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 1.6rem; }
+  .chips span { background: var(--bg-mute); border-radius: 6px; padding: .2rem .5rem; font-size: .75rem; }
+  .setup-list li.active { border-color: #7aa7ff; background: rgba(122,167,255,.1); }
+  .setup-list .name { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+  .setup-list .meta { font-size: .68rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .setup-list .loaded { font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; color: #7aa7ff; }
+  .setup-list .actions { display: flex; gap: .3rem; }
+  .setup-list button { padding: .25rem .55rem; font-size: .75rem; }
+  .empty { font-size: .75rem; color: var(--dim); text-align: center; padding: .6rem; border: 1px dashed var(--border); border-radius: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 2rem; transform: translate(-50%, 20px); opacity: 0; background: var(--bg-soft); border: 1px solid #7aa7ff; border-radius: 999px; padding: .4rem 1rem; font-size: .8rem; transition: .25s; pointer-events: none; z-index: 150; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hint { font-size: .68rem; color: var(--dim); text-align: center; }
+  .drawer-tab { position: absolute; top: 40%; left: 100%; z-index: 21; }
+  .flag { writing-mode: vertical-rl; text-orientation: upright; display: flex; align-items: center; padding: 1rem .55rem; font-size: .8rem; font-weight: 700; letter-spacing: 0; text-transform: uppercase; color: var(--dim); background: var(--bg-soft); border: 1px solid var(--border); border-left: 0; border-radius: 0 12px 12px 0; transition: padding .3s cubic-bezier(.2,.9,.3,1), color .2s, background .2s, border-color .2s, box-shadow .3s; }
+  .flag:hover { padding-right: 1.15rem; color: #fff; border-color: #7aa7ff; box-shadow: 0 0 14px rgba(122,167,255,.55); }
+  .drawer.open .flag:hover { padding-right: .55rem; box-shadow: none; }
+  .drawer.open .flag { color: #0b1230; background: linear-gradient(180deg, #9bbcff, #7aa7ff); border-color: #7aa7ff; }
+  .drawer.attention:not(.open) .flag { color: #fff; border-color: #7aa7ff; --glow: #7aa7ff; animation: pulse 1.6s ease-in-out infinite; }
+
+  .tabs { position: absolute; top: 18%; right: 0; display: flex; flex-direction: column; gap: .6rem; align-items: flex-end; z-index: 10; }
+  .qty { display: flex; overflow: hidden; border-radius: 10px 0 0 10px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+  .qty button { display: flex; align-items: center; font-size: .72rem; font-weight: 600; letter-spacing: .03em; min-width: 2.4rem; max-width: 4rem; justify-content: center; padding: .35rem .9rem; border: 0; border-radius: 0; margin-left: -8px; background: var(--bg-mute); color: var(--dim); white-space: nowrap; overflow: hidden; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); transition: max-width .35s cubic-bezier(.2,.9,.3,1), min-width .35s cubic-bezier(.2,.9,.3,1), padding .35s cubic-bezier(.2,.9,.3,1), margin .35s cubic-bezier(.2,.9,.3,1), opacity .25s, background .2s, color .2s, transform .35s; }
+  .qty button:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+  .qty button:last-child { clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); }
+  .qty button:hover { color: var(--text); background: #3a3a3a; }
+  .qty button.on { background: linear-gradient(90deg, #7aa7ff, #9bbcff); color: #0b1230; z-index: 1; transform: scale(1.06); }
+  .qty button.on:hover { color: #0b1230; background: linear-gradient(90deg, #7aa7ff, #9bbcff); }
+  .qty .prefix { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; font-weight: 500; transition: max-width .35s cubic-bezier(.2,.9,.3,1), opacity .35s, margin .35s; }
+  .qty:not(:hover) button:not(.on) { max-width: 0; min-width: 0; padding-inline: 0; margin-left: 0; opacity: 0; }
+  .qty:not(:hover) button.on { max-width: 9rem; margin-left: 0; transform: none; clip-path: none; border-radius: 10px 0 0 10px; }
+  .qty:not(:hover) button.on .prefix { max-width: 3rem; opacity: .7; margin-right: .2rem; }
+  .tab { position: relative; display: flex; align-items: center; gap: .5rem; cursor: pointer; user-select: none; }
+  .tab .card { position: absolute; right: 100%; top: 50%; transform: translate(10px, -50%); opacity: 0; pointer-events: none; transition: .2s; width: 220px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; margin-right: .5rem; font-size: .8rem; z-index: 30; }
+  .tab:hover .card { z-index: 31; opacity: 1; transform: translate(0, -50%); }
+  .tab .card small { color: var(--dim); display: block; margin-top: .25rem; }
+  .tab.afford .name { color: #fff; }
+
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  @keyframes denyflash { 0% { box-shadow: 0 0 0 0 rgba(255,80,80,.9); } 100% { box-shadow: 0 0 0 14px rgba(255,80,80,0); } }
+  @keyframes denyring { 0%, 35% { box-shadow: 0 0 0 3px #ff5c5c, 0 0 16px rgba(255,80,80,.8); } }
+  @keyframes denycard { 0%, 55% { opacity: 1; border-color: #ff5c5c; transform: translate(0, -50%); } }
+  @keyframes denytext { 0%, 55% { color: #ff8a8a; } }
+  .tab.deny .body { animation: shake .4s, denyring 1.2s ease-out; }
+  .tab.deny .card { animation: denycard 1.2s ease-out; }
+  .tab.deny .card small { animation: denytext 1.2s ease-out; }
+  @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 6px var(--glow); } 50% { box-shadow: 0 0 22px var(--glow); } }
+  @keyframes spark { from { transform: translate(0,0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; } }
+  .spark { position: fixed; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); pointer-events: none; animation: spark .6s ease-out forwards; z-index: 200; }
+
+  .tab { --glow: #7aa7ff; }
+  .tab .body { background: conic-gradient(from 0deg, #7aa7ff calc(var(--p) * 1%), var(--border) 0); border-radius: 999px 0 0 999px; width: 48px; height: 48px; display: grid; place-items: center; font-size: 1.2rem; transition: .25s; position: relative; }
+  .tab .body::before { content: ''; position: absolute; inset: 3px 0 3px 3px; border-radius: 999px 0 0 999px; background: var(--bg-soft); }
+  .tab .icon { position: relative; }
+
+  .tab:hover .body { width: 56px; }
+  .tab.afford .body { width: 66px; height: 66px; font-size: 1.7rem; background: conic-gradient(from 0deg, #7aa7ff, #b8ccff, #7aa7ff); animation: pulse 1.4s ease-in-out infinite; }
+  .tab.afford .body::before { background: radial-gradient(circle at 30% 30%, #7aa7ff, #3b4fd1); }
+  .tab .badge { z-index: 2; position: absolute; top: -4px; left: -4px; background: var(--gold); color: #000; border-radius: 999px; font-size: .65rem; font-weight: 700; padding: 0 .3rem; }
+</style>
+</head>
+<body>
+<div class="stage"><div><h1>Bracket canvas goes here</h1><p>Hover tabs on the right. Click the tab on the left edge. Press Escape to close.</p></div></div>
+<div class="fixed-hud"><b>Status</b><span id="status">Setup</span><span>Round 1</span></div>
+
+<div class="controls"><span id="label"></span>
+  <button id="gain">+30 exp</button>
+  <button id="shuffle">Shuffle current setup</button>
+  <button id="state-setup">Run state: Setup</button>
+  <button id="state-ended">Run ends (auto-open)</button>
+</div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-tab"><button id="drawer-toggle" class="flag"><span id="flag-label">Menu</span></button></div>
+  <div class="drawer-head"><h2>Run menu</h2><span class="chip" id="chip">Setup</span></div>
+  <div class="drawer-body">
+    <div id="ended-row">
+      <h3>Run finished</h3>
+      <div class="big-actions">
+        <button class="primary">Restart<small>Fresh Run, no rewards</small></button>
+        <button>Edit<small>Change your setup</small></button>
+      </div>
+    </div>
+    <div id="setup-section">
+      <h3>Current setup</h3>
+      <div class="chips" id="current-chips"></div>
+      <h3>Save current setup</h3>
+      <form class="save-row" id="save-form"><input id="save-name" placeholder="Setup name" autocomplete="off" /><button id="save-button" type="submit" disabled>Save</button></form>
+      <h3>Saved setups</h3>
+      <ul class="setup-list" id="setup-list"></ul>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <button class="danger">Dev: hard reset everything</button>
+    <p class="hint">Esc or click outside to close</p>
+  </div>
+</aside>
+
+<div class="tabs" id="tabs"></div>
+
+
+<div class="toast" id="toast"></div>
+<script>
+  const upgrades = [
+    { name: 'Damage', icon: '⚔', level: 3, cost: 40, value: 12.5, gain: 2.5, unit: '' },
+    { name: 'Attack Speed', icon: '⚡', level: 1, cost: 70, value: 1.1, gain: 0.05, unit: '' },
+    { name: 'HP', icon: '♥', level: 2, cost: 25, value: 120, gain: 15, unit: '' },
+    { name: 'Passive Growth', icon: '✦', level: 0, cost: 120, value: 1, gain: 0.1, unit: '×' },
+  ]
+  let exp = 20
+  const quantities = [1, 2, 5, 10, 'max']
+  let qty = 1
+  function plan(u) {
+    let cost = u.cost, total = 0, count = 0
+    const limit = qty === 'max' ? 1000 : qty
+    while (count < limit) {
+      if (qty === 'max' && total + cost > exp) break
+      total += cost
+      cost = Math.round(cost * 1.5)
+      count++
+    }
+    if (count === 0) return { count: 1, total: u.cost, nextCost: Math.round(u.cost * 1.5) }
+    return { count, total, nextCost: cost }
+  }
+
+  const tabsEl = document.getElementById('tabs')
+  const picker = document.createElement('div')
+  picker.className = 'qty'
+  const pickerButtons = quantities.map((q) => {
+    const b = document.createElement('button')
+    const prefix = document.createElement('span')
+    prefix.className = 'prefix'
+    prefix.textContent = q === 'max' ? 'Buy' : 'Buy ×'
+    const value = document.createElement('span')
+    value.textContent = q === 'max' ? 'Max' : q
+    b.append(prefix, value)
+    b.dataset.q = String(q)
+    b.onclick = () => { qty = q; render() }
+    picker.appendChild(b)
+    return b
+  })
+  tabsEl.appendChild(picker)
+  function render() {
+    document.getElementById('label').textContent = 'exp ' + exp
+    tabsEl.querySelectorAll('.tab').forEach((tab) => tab.remove())
+    pickerButtons.forEach((b) => b.classList.toggle('on', b.dataset.q === String(qty)))
+    upgrades.forEach((u) => {
+      const p = plan(u)
+      const afford = exp >= p.total
+      const pct = Math.min(100, Math.round((exp / p.total) * 100))
+      const fmt = (n) => (Math.round(n * 100) / 100).toString()
+      const el = document.createElement('div')
+      el.className = 'tab' + (afford ? ' afford' : '')
+      el.innerHTML = '<div class="card"><b>' + u.name + ' (Lv ' + u.level + ' → ' + (u.level + 1) + ')</b>' +
+        '<div style="margin:.4rem 0;font-size:1rem">' + u.unit + fmt(u.value) + ' → <b style="color:var(--accent)">' + u.unit + fmt(u.value + u.gain * p.count) + '</b> <span style="color:var(--accent)">(+' + fmt(u.gain * p.count) + ')</span></div>' +
+        '<div style="height:6px;background:var(--bg-mute);border-radius:99px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + (afford ? 'var(--accent)' : '#7aa7ff') + '"></div></div>' +
+        '<small>' + exp + ' / ' + p.total + ' exp for ×' + p.count + ' (' + pct + '%)' + (afford ? ' · ready' : ' · need ' + (p.total - exp) + ' more') + '</small></div>' +
+        '<div class="body" style="--p:' + pct + '">' + '<span class="icon">' + u.icon + '</span>' + (afford ? '<span class="badge">!</span>' : '') + '</div>'
+      el.addEventListener('click', (event) => buy(u, event, el))
+      tabsEl.appendChild(el)
+    })
+  }
+  function clearDeny(el) {
+    clearTimeout(el.denyTimer)
+    el.classList.remove('deny')
+    const note = el.querySelector('.card small')
+    if (note.dataset.original) note.textContent = note.dataset.original
+  }
+  function deny(el, shortfall) {
+    tabsEl.querySelectorAll('.tab.deny').forEach((other) => { if (other !== el) clearDeny(other) })
+    el.classList.remove('deny')
+    void el.offsetWidth
+    el.classList.add('deny')
+    const note = el.querySelector('.card small')
+    note.dataset.original = note.dataset.original || note.textContent
+    note.textContent = 'Not enough exp: need ' + shortfall + ' more'
+    clearTimeout(el.denyTimer)
+    el.denyTimer = setTimeout(() => {
+      el.classList.remove('deny')
+      note.textContent = note.dataset.original
+    }, 1200)
+  }
+  function buy(u, event, el) {
+    const p = plan(u)
+    if (exp < p.total) return deny(el, p.total - exp)
+    exp -= p.total
+    u.level += p.count
+    u.value += u.gain * p.count
+    u.cost = p.nextCost
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div')
+      s.className = 'spark'
+      s.style.left = event.clientX + 'px'
+      s.style.top = event.clientY + 'px'
+      const angle = Math.random() * Math.PI * 2
+      s.style.setProperty('--dx', Math.cos(angle) * 40 + 'px')
+      s.style.setProperty('--dy', Math.sin(angle) * 40 + 'px')
+      document.body.appendChild(s)
+      setTimeout(() => s.remove(), 700)
+    }
+    render()
+  }
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') drawer.classList.remove('open')
+  })
+  document.getElementById('gain').onclick = () => { exp += 30; render() }
+
+  const drawer = document.getElementById('drawer')
+  document.getElementById('drawer-toggle').onclick = (e) => { e.stopPropagation(); drawer.classList.toggle('open'); drawer.classList.remove('attention') }
+  document.addEventListener('click', (e) => { if (!e.composedPath().includes(drawer)) drawer.classList.remove('open') })
+  function setRunState(ended) {
+    document.getElementById('status').textContent = ended ? 'Defeated' : 'Setup'
+    document.getElementById('ended-row').style.display = ended ? 'block' : 'none'
+    const chip = document.getElementById('chip')
+    chip.textContent = ended ? 'Defeated' : 'Setup'
+    chip.classList.toggle('ended', ended)
+    document.getElementById('setup-section').style.display = ended ? 'none' : 'block'
+    drawer.classList.toggle('open', ended)
+    drawer.classList.toggle('attention', ended)
+  }
+  document.getElementById('state-setup').onclick = () => setRunState(false)
+  document.getElementById('state-ended').onclick = () => setRunState(true)
+  setRunState(false)
+  render()
+
+  const pool = ['Sword', 'Shield', 'Bow', 'Helm', 'Boots', 'Amulet', 'Staff', 'Ring']
+  let currentSetup = ['Sword', 'Shield', 'Helm']
+  let activeName = null
+  const setups = [
+    { name: 'Brawler', preset: true, items: ['Sword', 'Shield', 'Boots'] },
+    { name: 'Glass cannon', preset: true, items: ['Bow', 'Amulet', 'Staff'] },
+  ]
+  const toastEl = document.getElementById('toast')
+  let toastTimer
+  function toast(text) {
+    toastEl.textContent = text
+    toastEl.classList.add('show')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400)
+  }
+  const sameItems = (a, b) => a.length === b.length && a.every((item) => b.includes(item))
+  function renderSetups() {
+    document.getElementById('current-chips').innerHTML = currentSetup.map((item) => '<span>' + item + '</span>').join('')
+    const list = document.getElementById('setup-list')
+    list.innerHTML = ''
+    if (setups.length === 0) list.innerHTML = '<li class="empty" style="display:block">No saved setups yet</li>'
+    setups.forEach((setup) => {
+      const isActive = setup.name === activeName && sameItems(setup.items, currentSetup)
+      const li = document.createElement('li')
+      if (isActive) li.className = 'active'
+      li.innerHTML = '<span class="name"><span>' + setup.name + (setup.preset ? '<span class="tag">preset</span>' : '') + '</span><span class="meta">' + setup.items.join(' · ') + '</span>' + (isActive ? '<span class="loaded">Loaded</span>' : '') + '</span>' +
+        '<span class="actions"><button data-load>Load</button>' + (setup.preset ? '' : '<button data-remove title="Remove">✕</button>') + '</span>'
+      li.querySelector('[data-load]').onclick = () => {
+        currentSetup = [...setup.items]
+        activeName = setup.name
+        toast('Loaded ' + setup.name)
+        renderSetups()
+      }
+      const remove = li.querySelector('[data-remove]')
+      if (remove) remove.onclick = () => {
+        setups.splice(setups.indexOf(setup), 1)
+        if (activeName === setup.name) activeName = null
+        toast('Removed ' + setup.name)
+        renderSetups()
+      }
+      list.appendChild(li)
+    })
+  }
+  const saveName = document.getElementById('save-name')
+  const saveButton = document.getElementById('save-button')
+  saveName.oninput = () => { saveButton.disabled = saveName.value.trim() === '' }
+  document.getElementById('save-form').onsubmit = (e) => {
+    e.preventDefault()
+    const name = saveName.value.trim()
+    if (name === '') return
+    const existing = setups.find((setup) => setup.name === name && !setup.preset)
+    if (existing) existing.items = [...currentSetup]
+    else if (setups.some((setup) => setup.name === name)) return toast('Preset names are taken')
+    else setups.push({ name, preset: false, items: [...currentSetup] })
+    activeName = name
+    saveName.value = ''
+    saveButton.disabled = true
+    toast('Saved ' + name)
+    renderSetups()
+  }
+  document.getElementById('shuffle').onclick = () => {
+    currentSetup = [...pool].sort(() => Math.random() - 0.5).slice(0, 3)
+    renderSetups()
+  }
+  saveName.addEventListener('keydown', (e) => e.stopPropagation())
+  renderSetups()
+</script>
+</body>
+</html>
