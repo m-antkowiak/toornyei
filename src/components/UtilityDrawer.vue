@@ -2,9 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useRunStore } from '@/stores/run'
 import { useShopStore } from '@/stores/shop'
+import { usePrestigeStore } from '@/stores/prestige'
+import PrestigeSection from '@/components/PrestigeSection.vue'
 
 const run = useRunStore()
 const shop = useShopStore()
+const prestige = usePrestigeStore()
 const drawerElement = useTemplateRef<HTMLElement>('drawer')
 
 const isOpen = computed(() => shop.openDrawer === 'utility')
@@ -49,6 +52,9 @@ onBeforeUnmount(() => {
       <button class="flag" :aria-expanded="isOpen" @click="shop.toggleDrawer('utility')">
         Menu
       </button>
+      <span v-if="prestige.isAvailable" class="prestige-badge" aria-label="Prestige available"
+        >★</span
+      >
     </div>
 
     <header class="drawer-head">
@@ -57,6 +63,7 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="drawer-body">
+      <PrestigeSection />
       <section v-if="isRunOver" class="drawer-section">
         <h3>Run finished</h3>
         <div class="big-actions">
@@ -101,6 +108,22 @@ onBeforeUnmount(() => {
   top: 40%;
   left: 100%;
   z-index: 21;
+}
+
+.prestige-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  font-size: 0.7rem;
+  color: #2a1a00;
+  background: #f5b73b;
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(245, 183, 59, 0.8);
+  pointer-events: none;
 }
 
 .flag {
