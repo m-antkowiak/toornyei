@@ -280,9 +280,9 @@ export const useRunStore = defineStore('run', () => {
     runStatus.value = 'setup'
   }
 
-  function isRunOver(): boolean {
-    return runStatus.value === 'defeated' || runStatus.value === 'victorious'
-  }
+  const isRunOver = computed(
+    () => runStatus.value === 'defeated' || runStatus.value === 'victorious',
+  )
 
   function commitToFight() {
     if (runStatus.value !== 'setup' || isRunning.value) return
@@ -290,13 +290,13 @@ export const useRunStore = defineStore('run', () => {
   }
 
   function restart() {
-    if (!isRunOver()) return
+    if (!isRunOver.value) return
     Object.assign(champion, createChampion())
     didBeginRun()
   }
 
   function edit() {
-    if (!isRunOver()) return
+    if (!isRunOver.value) return
     resetToSetup()
   }
 
@@ -344,6 +344,7 @@ export const useRunStore = defineStore('run', () => {
     bracket,
     roundIndex,
     runStatus,
+    isRunOver,
     currentEnemy,
     currentEnemyStats,
     currentEnemyRewards,

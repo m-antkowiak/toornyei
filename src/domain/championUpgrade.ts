@@ -40,6 +40,40 @@ export function championUpgradeCost(kind: ChampionUpgradeKind, level: number): n
   return Math.round(BASE_COST[kind] * COST_GROWTH[kind] ** level)
 }
 
+export type BuyQuantity = 1 | 2 | 5 | 10 | 'max'
+
+export const BUY_QUANTITIES: BuyQuantity[] = [1, 2, 5, 10, 'max']
+
+export interface ChampionUpgradeBatch {
+  count: number
+  cost: number
+}
+
+export function championUpgradeBatch(
+  kind: ChampionUpgradeKind,
+  level: number,
+  experience: number,
+  quantity: BuyQuantity,
+): ChampionUpgradeBatch {
+  if (quantity !== 'max') {
+    let cost = 0
+    for (let offset = 0; offset < quantity; offset++)
+      cost += championUpgradeCost(kind, level + offset)
+    return { count: quantity, cost }
+  }
+
+  let count = 0
+  let cost = 0
+  for (;;) {
+    const next = championUpgradeCost(kind, level + count)
+    if (cost + next > experience) break
+    cost += next
+    count += 1
+  }
+  if (count === 0) return { count: 1, cost: championUpgradeCost(kind, level) }
+  return { count, cost }
+}
+
 export function applyChampionUpgrades(
   stats: CombatantStats,
   levels: ChampionUpgradeLevels,
