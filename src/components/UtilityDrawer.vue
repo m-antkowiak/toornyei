@@ -4,6 +4,8 @@ import { useRunStore } from '@/stores/run'
 import { useShopStore } from '@/stores/shop'
 import { usePrestigeStore } from '@/stores/prestige'
 import PrestigeSection from '@/components/PrestigeSection.vue'
+import SetupSection from '@/components/SetupSection.vue'
+import DevelopmentHardReset from '@/components/DevelopmentHardReset.vue'
 
 const run = useRunStore()
 const shop = useShopStore()
@@ -73,9 +75,11 @@ onBeforeUnmount(() => {
           <button @click="run.edit()">Edit<small>Change your Setup</small></button>
         </div>
       </section>
+      <SetupSection v-if="run.runStatus === 'setup'" />
     </div>
 
     <footer class="drawer-foot">
+      <DevelopmentHardReset />
       <p class="hint">Esc or click outside to close</p>
     </footer>
   </aside>
