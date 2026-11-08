@@ -265,4 +265,42 @@ describe('shop store', () => {
       expect(shop.isRunEndPending).toBe(false)
     })
   })
+
+  describe('passive unlocks', () => {
+    it('offers an unlock for each locked stat with an action source', () => {
+      const shop = useShopStore()
+      expect(shop.passiveUnlocks.damage).toEqual({ cost: 50, affordable: false, shortfall: 50 })
+      expect(shop.passiveUnlocks.hp).toBeDefined()
+      expect(shop.passiveUnlocks.regen).toBeDefined()
+      expect(shop.passiveUnlocks.attackSpeed).toBeUndefined()
+    })
+
+    it('marks the unlock affordable once experience covers the cost', () => {
+      const shop = useShopStore()
+      useProgressionStore().grantExperience(30)
+      expect(shop.passiveUnlocks.damage).toEqual({ cost: 50, affordable: false, shortfall: 20 })
+
+      useProgressionStore().grantExperience(20)
+      expect(shop.passiveUnlocks.damage).toEqual({ cost: 50, affordable: true, shortfall: 0 })
+    })
+
+    it('buying the unlock removes its offer and spends the experience', () => {
+      const shop = useShopStore()
+      const progression = useProgressionStore()
+      progression.grantExperience(70)
+
+      expect(shop.didUnlockPassive('damage')).toBe(true)
+      expect(shop.passiveUnlocks.damage).toBeUndefined()
+      expect(progression.experience).toBe(20)
+      expect(shop.passiveUnlocks.hp).toEqual({ cost: 50, affordable: false, shortfall: 30 })
+    })
+
+    it('refuses an unlock the player cannot afford', () => {
+      const shop = useShopStore()
+      useProgressionStore().grantExperience(10)
+
+      expect(shop.didUnlockPassive('damage')).toBe(false)
+      expect(shop.passiveUnlocks.damage).toBeDefined()
+    })
+  })
 })
