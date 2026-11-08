@@ -1,7 +1,40 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useShopStore } from '../shop'
 import { useProgressionStore } from '../progression'
+import { useRunStore } from '../run'
+import { useSetupStore, ENEMY_SLOT_COUNT } from '../setup'
+import { ENEMY_CATALOG } from '@/domain/catalog'
+
+const WHOLE_BRACKET_MS = 60_000
+
+function placeGrunts() {
+  const setup = useSetupStore()
+  for (let slot = 0; slot < ENEMY_SLOT_COUNT; slot++) setup.didPlaceType(slot, 'grunt')
+}
+
+function gruntProgress() {
+  return useProgressionStore().enemyProgress[
+    ENEMY_CATALOG.findIndex((type) => type.id === 'grunt')
+  ]!
+}
+
+function loseRun() {
+  const run = useRunStore()
+  run.champion.baseStats.damage = 5
+  run.champion.baseStats.hp = 10
+  gruntProgress().baseStats.damage = 1000
+  run.commitToFight()
+  vi.advanceTimersByTime(WHOLE_BRACKET_MS)
+}
+
+function winRun() {
+  const run = useRunStore()
+  run.champion.baseStats.damage = 1000
+  run.champion.baseStats.hp = 100_000
+  run.commitToFight()
+  vi.advanceTimersByTime(WHOLE_BRACKET_MS)
+}
 
 describe('shop store', () => {
   beforeEach(() => {
@@ -142,6 +175,94 @@ describe('shop store', () => {
       expect(shop.didBuy('damage')).toBe(true)
       expect(progression.championUpgrades.damage).toBe(2)
       expect(progression.experience).toBe(17)
+    })
+  })
+
+  describe('drawers', () => {
+    it('starts with every drawer closed', () => {
+      const shop = useShopStore()
+      expect(shop.openDrawer).toBeUndefined()
+    })
+
+    it('opens the utility drawer on a toggle and closes it on the next', () => {
+      const shop = useShopStore()
+
+      shop.toggleDrawer('utility')
+      expect(shop.openDrawer).toBe('utility')
+
+      shop.toggleDrawer('utility')
+      expect(shop.openDrawer).toBeUndefined()
+    })
+
+    it('closes the open drawer', () => {
+      const shop = useShopStore()
+      shop.toggleDrawer('utility')
+
+      shop.closeDrawer()
+      expect(shop.openDrawer).toBeUndefined()
+    })
+  })
+
+  describe('utility drawer on Run end', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      placeGrunts()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('opens when a Run ends in defeat', () => {
+      const shop = useShopStore()
+
+      loseRun()
+
+      expect(useRunStore().runStatus).toBe('defeated')
+      expect(shop.openDrawer).toBe('utility')
+    })
+
+    it('opens when a Run ends in victory', () => {
+      const shop = useShopStore()
+
+      winRun()
+
+      expect(useRunStore().runStatus).toBe('victorious')
+      expect(shop.openDrawer).toBe('utility')
+    })
+
+    it('stays closed on committing, fighting, Restart and Edit', () => {
+      const shop = useShopStore()
+      const run = useRunStore()
+
+      run.commitToFight()
+      vi.advanceTimersByTime(500)
+      expect(shop.openDrawer).toBeUndefined()
+
+      loseRun()
+      shop.closeDrawer()
+      run.restart()
+      expect(shop.openDrawer).toBeUndefined()
+
+      vi.advanceTimersByTime(WHOLE_BRACKET_MS)
+      shop.closeDrawer()
+      run.edit()
+      expect(shop.openDrawer).toBeUndefined()
+    })
+
+    it('calls for attention while closed after a Run ended, until the next Run begins', () => {
+      const shop = useShopStore()
+      const run = useRunStore()
+      expect(shop.isRunEndPending).toBe(false)
+
+      loseRun()
+      expect(shop.isRunEndPending).toBe(false)
+
+      shop.closeDrawer()
+      expect(shop.isRunEndPending).toBe(true)
+
+      run.edit()
+      expect(shop.isRunEndPending).toBe(false)
     })
   })
 })

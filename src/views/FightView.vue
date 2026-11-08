@@ -2,6 +2,7 @@
 import BracketCanvas from '@/components/BracketCanvas.vue'
 import RunHud from '@/components/RunHud.vue'
 import MatchModifierTray from '@/components/MatchModifierTray.vue'
+import UtilityDrawer from '@/components/UtilityDrawer.vue'
 </script>
 
 <template>
@@ -13,6 +14,8 @@ import MatchModifierTray from '@/components/MatchModifierTray.vue'
     <RunHud />
 
     <MatchModifierTray />
+
+    <UtilityDrawer />
   </main>
 </template>
 
