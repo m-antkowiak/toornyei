@@ -25,7 +25,7 @@ export interface ChampionUpgradePreview {
   affordable: boolean
 }
 
-export type Drawer = 'utility'
+export type Drawer = 'utility' | 'shop'
 
 export const useShopStore = defineStore('shop', () => {
   const progression = useProgressionStore()
@@ -91,6 +91,10 @@ export const useShopStore = defineStore('shop', () => {
       >,
   )
 
+  const isAnyAffordable = computed(() =>
+    CHAMPION_UPGRADE_KINDS.some((kind) => previews.value[kind].affordable),
+  )
+
   function didBuy(kind: ChampionUpgradeKind): boolean {
     return progression.didPurchaseChampionUpgrade(kind, buyQuantity.value)
   }
@@ -100,6 +104,7 @@ export const useShopStore = defineStore('shop', () => {
     buyQuantity,
     selectBuyQuantity,
     previews,
+    isAnyAffordable,
     didBuy,
     openDrawer,
     toggleDrawer,

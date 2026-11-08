@@ -127,6 +127,18 @@ describe('shop store', () => {
       expect(shop.previews.damage.statAfter).toBeCloseTo(24.2)
     })
 
+    it('reports whether any stat is affordable at the chosen quantity', () => {
+      const shop = useShopStore()
+      const progression = useProgressionStore()
+      expect(shop.isAnyAffordable).toBe(false)
+
+      progression.grantExperience(10)
+      expect(shop.isAnyAffordable).toBe(true)
+
+      shop.selectBuyQuantity(10)
+      expect(shop.isAnyAffordable).toBe(false)
+    })
+
     it('follows the experience and quantity as they change', () => {
       const shop = useShopStore()
       const progression = useProgressionStore()
@@ -194,6 +206,19 @@ describe('shop store', () => {
       expect(shop.openDrawer).toBeUndefined()
     })
 
+    it('keeps at most one drawer open, so opening one closes the other', () => {
+      const shop = useShopStore()
+
+      shop.toggleDrawer('shop')
+      expect(shop.openDrawer).toBe('shop')
+
+      shop.toggleDrawer('utility')
+      expect(shop.openDrawer).toBe('utility')
+
+      shop.toggleDrawer('shop')
+      expect(shop.openDrawer).toBe('shop')
+    })
+
     it('closes the open drawer', () => {
       const shop = useShopStore()
       shop.toggleDrawer('utility')
@@ -229,6 +254,40 @@ describe('shop store', () => {
 
       expect(useRunStore().runStatus).toBe('victorious')
       expect(shop.openDrawer).toBe('utility')
+    })
+
+    it('swaps an open shop drawer for the utility drawer when a Run ends', () => {
+      const shop = useShopStore()
+      shop.toggleDrawer('shop')
+
+      loseRun()
+
+      expect(shop.openDrawer).toBe('utility')
+    })
+
+    it('never opens the shop drawer on its own', () => {
+      const shop = useShopStore()
+      const run = useRunStore()
+      const progression = useProgressionStore()
+      const openedDrawers: unknown[] = []
+      shop.$subscribe(
+        () => {
+          openedDrawers.push(shop.openDrawer)
+        },
+        { flush: 'sync' },
+      )
+
+      progression.grantExperience(1000)
+      run.commitToFight()
+      vi.advanceTimersByTime(500)
+      loseRun()
+      shop.closeDrawer()
+      run.restart()
+      vi.advanceTimersByTime(WHOLE_BRACKET_MS)
+      run.edit()
+      winRun()
+
+      expect(openedDrawers).not.toContain('shop')
     })
 
     it('stays closed on committing, fighting, Restart and Edit', () => {

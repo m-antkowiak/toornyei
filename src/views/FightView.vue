@@ -4,6 +4,8 @@ import RunHud from '@/components/RunHud.vue'
 import MatchModifierTray from '@/components/MatchModifierTray.vue'
 import UpgradeTabs from '@/components/UpgradeTabs.vue'
 import UtilityDrawer from '@/components/UtilityDrawer.vue'
+import ShopDrawer from '@/components/ShopDrawer.vue'
+import DrawerBackdrop from '@/components/DrawerBackdrop.vue'
 </script>
 
 <template>
@@ -18,7 +20,11 @@ import UtilityDrawer from '@/components/UtilityDrawer.vue'
 
     <UpgradeTabs />
 
+    <DrawerBackdrop />
+
     <UtilityDrawer />
+
+    <ShopDrawer />
   </main>
 </template>
 
