@@ -8,7 +8,7 @@ import {
   type ChampionUpgradeKind,
   type ChampionUpgradeLevels,
 } from '@/domain/championUpgrade'
-import { applyPassiveGrowth } from '@/domain/passiveGrowth'
+import { applyPassiveGrowth, hasPassiveSource } from '@/domain/passiveGrowth'
 import { applyTraits } from '@/domain/trait'
 import { useProgressionStore } from '@/stores/progression'
 import { useRunStore } from '@/stores/run'
@@ -23,6 +23,12 @@ export interface ChampionUpgradePreview {
   ringFill: number
   shortfall: number
   affordable: boolean
+}
+
+export interface PassiveUnlockOffer {
+  cost: number
+  affordable: boolean
+  shortfall: number
 }
 
 export type Drawer = 'utility' | 'shop'
@@ -95,6 +101,30 @@ export const useShopStore = defineStore('shop', () => {
     CHAMPION_UPGRADE_KINDS.some((kind) => previews.value[kind].affordable),
   )
 
+  function passiveUnlockOfferOf(kind: ChampionUpgradeKind): PassiveUnlockOffer | undefined {
+    if (!hasPassiveSource(kind) || progression.passiveGrowth[kind].unlocked) return undefined
+    const cost = progression.passiveUnlockCostOf(kind)
+    const experience = progression.experience
+    return {
+      cost,
+      affordable: experience >= cost,
+      shortfall: Math.max(0, cost - experience),
+    }
+  }
+
+  const passiveUnlocks = computed(() => {
+    const offers: Partial<Record<ChampionUpgradeKind, PassiveUnlockOffer>> = {}
+    for (const kind of CHAMPION_UPGRADE_KINDS) {
+      const offer = passiveUnlockOfferOf(kind)
+      if (offer) offers[kind] = offer
+    }
+    return offers
+  })
+
+  function didUnlockPassive(kind: ChampionUpgradeKind): boolean {
+    return progression.didUnlockPassive(kind)
+  }
+
   function didBuy(kind: ChampionUpgradeKind): boolean {
     return progression.didPurchaseChampionUpgrade(kind, buyQuantity.value)
   }
@@ -106,6 +136,8 @@ export const useShopStore = defineStore('shop', () => {
     previews,
     isAnyAffordable,
     didBuy,
+    passiveUnlocks,
+    didUnlockPassive,
     openDrawer,
     toggleDrawer,
     closeDrawer,

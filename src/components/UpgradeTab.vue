@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import PassiveUnlockRow from '@/components/PassiveUnlockRow.vue'
 import { formatNumber } from '@/domain/format'
 import type { ChampionUpgradeKind } from '@/domain/championUpgrade'
 import type { ChampionUpgradePreview } from '@/stores/shop'
@@ -56,6 +57,7 @@ const formatStat = (value: number) => formatNumber(value, properties.look.statDe
           formatNumber(fillPercent, 0)
         }}%)</small
       >
+      <PassiveUnlockRow :kind="kind" />
     </div>
     <button
       class="tab-body"
@@ -148,9 +150,19 @@ const formatStat = (value: number) => formatNumber(value, properties.look.statDe
     transform 0.2s;
 }
 
+.tab-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 0.5rem;
+}
+
 .upgrade-tab:hover .tab-card {
   z-index: 31;
   opacity: 1;
+  pointer-events: auto;
   transform: translate(0, -50%);
 }
 
