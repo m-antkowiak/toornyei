@@ -2,7 +2,11 @@
 import { onBeforeUnmount, ref } from 'vue'
 import UpgradeTab, { type UpgradeTabLook } from '@/components/UpgradeTab.vue'
 import { formatNumber } from '@/domain/format'
-import type { BuyQuantity, ChampionUpgradeKind } from '@/domain/championUpgrade'
+import {
+  CHAMPION_UPGRADE_KINDS,
+  type BuyQuantity,
+  type ChampionUpgradeKind,
+} from '@/domain/championUpgrade'
 import { useProgressionStore } from '@/stores/progression'
 import { useShopStore } from '@/stores/shop'
 
@@ -102,7 +106,7 @@ onBeforeUnmount(clearDenial)
     </div>
 
     <UpgradeTab
-      v-for="kind in shop.visibleKinds"
+      v-for="kind in CHAMPION_UPGRADE_KINDS"
       :key="kind"
       :kind="kind"
       :look="tabLooks[kind]"

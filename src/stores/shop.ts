@@ -91,14 +91,6 @@ export const useShopStore = defineStore('shop', () => {
       >,
   )
 
-  function hasStat(kind: ChampionUpgradeKind): boolean {
-    if (kind !== 'regen') return true
-    if (grownStatAt(kind, progression.championUpgrades) > 0) return true
-    return progression.experience >= progression.championUpgradeCostOf(kind)
-  }
-
-  const visibleKinds = computed(() => CHAMPION_UPGRADE_KINDS.filter((kind) => hasStat(kind)))
-
   function didBuy(kind: ChampionUpgradeKind): boolean {
     return progression.didPurchaseChampionUpgrade(kind, buyQuantity.value)
   }
@@ -108,7 +100,6 @@ export const useShopStore = defineStore('shop', () => {
     buyQuantity,
     selectBuyQuantity,
     previews,
-    visibleKinds,
     didBuy,
     openDrawer,
     toggleDrawer,

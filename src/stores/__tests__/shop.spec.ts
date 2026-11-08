@@ -140,31 +140,6 @@ describe('shop store', () => {
     })
   })
 
-  describe('visible kinds', () => {
-    it('hides Regen while the Champion has none and cannot afford its first level', () => {
-      const shop = useShopStore()
-      useProgressionStore().grantExperience(19)
-
-      expect(shop.visibleKinds).toEqual(['damage', 'attackSpeed', 'hp'])
-    })
-
-    it('shows Regen last once its first level is affordable, whatever the quantity', () => {
-      const shop = useShopStore()
-      useProgressionStore().grantExperience(20)
-      shop.selectBuyQuantity(10)
-
-      expect(shop.visibleKinds).toEqual(['damage', 'attackSpeed', 'hp', 'regen'])
-    })
-
-    it('keeps Regen once the Champion has it, even without exp to spare', () => {
-      const shop = useShopStore()
-      useProgressionStore().grantExperience(20)
-      shop.didBuy('regen')
-
-      expect(shop.visibleKinds).toContain('regen')
-    })
-  })
-
   describe('buying', () => {
     it('buys the whole chosen batch when it is affordable', () => {
       const shop = useShopStore()
