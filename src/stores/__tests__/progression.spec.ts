@@ -204,6 +204,33 @@ describe('progression store', () => {
       expect(store.championUpgradeCostOf('damage')).toBeGreaterThan(firstCost)
     })
 
+    it('buys a whole batch of levels at its compounding cost', () => {
+      const store = useProgressionStore()
+      store.grantExperience(50)
+
+      expect(store.didPurchaseChampionUpgrade('damage', 2)).toBe(true)
+      expect(store.experience).toBe(26)
+      expect(store.championUpgrades.damage).toBe(2)
+    })
+
+    it('buys nothing when a fixed batch is only partly affordable', () => {
+      const store = useProgressionStore()
+      store.grantExperience(23)
+
+      expect(store.didPurchaseChampionUpgrade('damage', 2)).toBe(false)
+      expect(store.experience).toBe(23)
+      expect(store.championUpgrades.damage).toBe(0)
+    })
+
+    it('buys every affordable level on Max', () => {
+      const store = useProgressionStore()
+      store.grantExperience(41)
+
+      expect(store.didPurchaseChampionUpgrade('damage', 'max')).toBe(true)
+      expect(store.experience).toBe(17)
+      expect(store.championUpgrades.damage).toBe(2)
+    })
+
     it('clears experience and upgrade levels on prestige', () => {
       const store = useProgressionStore()
       store.grantExperience(100)
