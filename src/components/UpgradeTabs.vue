@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import BuyQuantitySelector from '@/components/BuyQuantitySelector.vue'
 import UpgradeTab from '@/components/UpgradeTab.vue'
 import { CHAMPION_UPGRADE_LOOKS } from '@/components/championUpgradeLooks'
-import { formatNumber } from '@/domain/format'
-import {
-  CHAMPION_UPGRADE_KINDS,
-  type BuyQuantity,
-  type ChampionUpgradeKind,
-} from '@/domain/championUpgrade'
+import { CHAMPION_UPGRADE_KINDS, type ChampionUpgradeKind } from '@/domain/championUpgrade'
 import { useProgressionStore } from '@/stores/progression'
 import { useShopStore } from '@/stores/shop'
 
@@ -33,10 +29,6 @@ const denialTimer = ref<ReturnType<typeof setTimeout>>()
 
 const sparks = ref<Spark[]>([])
 const nextSparkId = ref(0)
-
-function quantityLabel(quantity: BuyQuantity): string {
-  return quantity === 'max' ? 'Max' : formatNumber(quantity)
-}
 
 function clearDenial() {
   clearTimeout(denialTimer.value)
@@ -85,19 +77,7 @@ onBeforeUnmount(clearDenial)
 
 <template>
   <nav class="upgrade-tabs" aria-label="Champion Upgrades">
-    <div class="quantity-selector" role="radiogroup" aria-label="Buy quantity">
-      <button
-        v-for="quantity in shop.buyQuantities"
-        :key="quantity"
-        role="radio"
-        :aria-checked="shop.buyQuantity === quantity"
-        :class="{ chosen: shop.buyQuantity === quantity }"
-        @click="shop.selectBuyQuantity(quantity)"
-      >
-        <span class="quantity-prefix">{{ quantity === 'max' ? 'Buy' : 'Buy ×' }}</span>
-        <span>{{ quantityLabel(quantity) }}</span>
-      </button>
-    </div>
+    <BuyQuantitySelector layout="tabs" />
 
     <UpgradeTab
       v-for="kind in CHAMPION_UPGRADE_KINDS"
@@ -144,99 +124,6 @@ onBeforeUnmount(clearDenial)
   .upgrade-tabs {
     display: none;
   }
-}
-
-.quantity-selector {
-  display: flex;
-  overflow: hidden;
-  border-radius: 10px 0 0 10px;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
-}
-
-.quantity-selector button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.4rem;
-  max-width: 4rem;
-  margin-left: -8px;
-  padding: 0.35rem 0.9rem;
-  overflow: hidden;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  color: var(--color-text);
-  background: var(--color-background-mute);
-  border: 0;
-  border-radius: 0;
-  cursor: pointer;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  transition:
-    max-width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
-    min-width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
-    padding 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
-    margin 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
-    opacity 0.25s,
-    background 0.2s,
-    color 0.2s,
-    transform 0.35s;
-}
-
-.quantity-selector button:first-child {
-  margin-left: 0;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
-
-.quantity-selector button:last-child {
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.quantity-selector button:hover {
-  color: var(--color-heading);
-  background: var(--color-border-hover);
-}
-
-.quantity-selector button.chosen,
-.quantity-selector button.chosen:hover {
-  z-index: 1;
-  color: #0b1230;
-  background: linear-gradient(90deg, #e6e6e6, #ffffff);
-  transform: scale(1.06);
-}
-
-.quantity-prefix {
-  display: inline-block;
-  max-width: 0;
-  overflow: hidden;
-  font-weight: 500;
-  opacity: 0;
-  transition:
-    max-width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
-    opacity 0.35s,
-    margin 0.35s;
-}
-
-.quantity-selector:not(:hover) button:not(.chosen) {
-  min-width: 0;
-  max-width: 0;
-  margin-left: 0;
-  padding-inline: 0;
-  opacity: 0;
-}
-
-.quantity-selector:not(:hover) button.chosen {
-  max-width: 9rem;
-  margin-left: 0;
-  border-radius: 10px 0 0 10px;
-  clip-path: none;
-  transform: none;
-}
-
-.quantity-selector:not(:hover) button.chosen .quantity-prefix {
-  max-width: 3rem;
-  margin-right: 0.2rem;
-  opacity: 0.7;
 }
 
 .spark {

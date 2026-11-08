@@ -3,18 +3,12 @@ import { computed } from 'vue'
 import PassiveUnlockRow from '@/components/PassiveUnlockRow.vue'
 import { formatNumber } from '@/domain/format'
 import type { ChampionUpgradeKind } from '@/domain/championUpgrade'
+import type { ChampionUpgradeLook } from '@/components/championUpgradeLooks'
 import type { ChampionUpgradePreview } from '@/stores/shop'
-
-export interface UpgradeTabLook {
-  label: string
-  icon: string
-  hue: string
-  statDecimals: number
-}
 
 const properties = defineProps<{
   kind: ChampionUpgradeKind
-  look: UpgradeTabLook
+  look: ChampionUpgradeLook
   preview: ChampionUpgradePreview
   experience: number
   isDenied: boolean
@@ -23,7 +17,7 @@ const properties = defineProps<{
 
 const emit = defineEmits<{ buy: [kind: ChampionUpgradeKind, event: MouseEvent] }>()
 
-const fillPercent = computed(() => properties.preview.ringFill * 100)
+const fillPercent = computed(() => properties.preview.progress * 100)
 
 const statGain = computed(() => properties.preview.statAfter - properties.preview.statBefore)
 
@@ -108,10 +102,6 @@ const formatStat = (value: number) => formatNumber(value, properties.look.statDe
 
 .tab-icon {
   position: relative;
-}
-
-.upgrade-tab:hover .tab-body {
-  width: 56px;
 }
 
 .upgrade-tab.affordable .tab-body {

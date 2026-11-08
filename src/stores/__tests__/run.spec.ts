@@ -333,6 +333,21 @@ describe('run store', () => {
       expect(stores.run.roundIndex).toBe(BRACKET_LEVELS - 1)
       expect(stores.run.isRunning).toBe(false)
     })
+
+    it('reports the Run as over only after defeat or victory', () => {
+      const stores = setupRun()
+      expect(stores.run.isRunOver).toBe(false)
+
+      loseFirstFight(stores)
+      expect(stores.run.isRunOver).toBe(true)
+
+      stores.run.edit()
+      expect(stores.run.isRunOver).toBe(false)
+
+      winWholeBracket(stores)
+      expect(stores.run.runStatus).toBe('victorious')
+      expect(stores.run.isRunOver).toBe(true)
+    })
   })
 
   describe('ecosystem', () => {

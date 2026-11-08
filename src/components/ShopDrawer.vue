@@ -1,40 +1,43 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import BuyQuantitySelector from '@/components/BuyQuantitySelector.vue'
+import PassiveUnlockRow from '@/components/PassiveUnlockRow.vue'
 import { CHAMPION_UPGRADE_LOOKS } from '@/components/championUpgradeLooks'
-import { CHAMPION_UPGRADE_KINDS, type BuyQuantity } from '@/domain/championUpgrade'
+import { useDrawerDismiss } from '@/composables/useDrawerDismiss'
+import { CHAMPION_UPGRADE_KINDS, type ChampionUpgradeKind } from '@/domain/championUpgrade'
 import { formatNumber } from '@/domain/format'
+import { useDrawersStore } from '@/stores/drawers'
 import { useProgressionStore } from '@/stores/progression'
 import { useShopStore } from '@/stores/shop'
 
+const NARROW_VIEWPORT_QUERY = '(max-width: 640px)'
+
 const shop = useShopStore()
+const drawers = useDrawersStore()
 const progression = useProgressionStore()
 const drawerElement = useTemplateRef<HTMLElement>('drawer')
 
-const isOpen = computed(() => shop.openDrawer === 'shop')
+const isOpen = computed(() => drawers.openDrawer === 'shop')
 
-function quantityLabel(quantity: BuyQuantity): string {
-  return quantity === 'max' ? 'Max' : `×${formatNumber(quantity)}`
+useDrawerDismiss(drawerElement, isOpen, drawers.close)
+
+function formatStat(kind: ChampionUpgradeKind, value: number): string {
+  return formatNumber(value, CHAMPION_UPGRADE_LOOKS[kind].statDecimals)
 }
 
-function closeOnOutsideClick(event: MouseEvent) {
-  if (!isOpen.value || !drawerElement.value) return
-  if (event.composedPath().includes(drawerElement.value)) return
-  shop.closeDrawer()
+function statGainOf(kind: ChampionUpgradeKind): string {
+  const preview = shop.previews[kind]
+  return formatStat(kind, preview.statAfter - preview.statBefore)
 }
 
-function closeOnEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && isOpen.value) shop.closeDrawer()
+const narrowViewport = globalThis.matchMedia(NARROW_VIEWPORT_QUERY)
+
+function adaptToViewport() {
+  drawers.adaptToViewport(narrowViewport.matches)
 }
 
-onMounted(() => {
-  document.addEventListener('click', closeOnOutsideClick)
-  document.addEventListener('keydown', closeOnEscape)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', closeOnOutsideClick)
-  document.removeEventListener('keydown', closeOnEscape)
-})
+onMounted(() => narrowViewport.addEventListener('change', adaptToViewport))
+onBeforeUnmount(() => narrowViewport.removeEventListener('change', adaptToViewport))
 </script>
 
 <template>
@@ -45,7 +48,7 @@ onBeforeUnmount(() => {
     aria-label="Champion Upgrades"
   >
     <div class="drawer-tab">
-      <button class="flag" :aria-expanded="isOpen" @click="shop.toggleDrawer('shop')">Shop</button>
+      <button class="flag" :aria-expanded="isOpen" @click="drawers.toggle('shop')">Shop</button>
     </div>
 
     <header class="drawer-head">
@@ -53,18 +56,7 @@ onBeforeUnmount(() => {
       <span class="chip">{{ formatNumber(progression.experience) }} exp</span>
     </header>
 
-    <div class="quantity-selector" role="radiogroup" aria-label="Buy quantity">
-      <button
-        v-for="quantity in shop.buyQuantities"
-        :key="quantity"
-        role="radio"
-        :aria-checked="shop.buyQuantity === quantity"
-        :class="{ chosen: shop.buyQuantity === quantity }"
-        @click="shop.selectBuyQuantity(quantity)"
-      >
-        {{ quantityLabel(quantity) }}
-      </button>
-    </div>
+    <BuyQuantitySelector layout="drawer" />
 
     <div class="drawer-body">
       <section
@@ -83,22 +75,18 @@ onBeforeUnmount(() => {
           >
         </div>
         <div class="stat-change">
-          {{
-            formatNumber(shop.previews[kind].statBefore, CHAMPION_UPGRADE_LOOKS[kind].statDecimals)
-          }}
-          →
-          <b>{{
-            formatNumber(shop.previews[kind].statAfter, CHAMPION_UPGRADE_LOOKS[kind].statDecimals)
-          }}</b>
+          {{ formatStat(kind, shop.previews[kind].statBefore) }} →
+          <b>{{ formatStat(kind, shop.previews[kind].statAfter) }}</b>
+          <span class="stat-gain">(+{{ statGainOf(kind) }})</span>
         </div>
         <div class="exp-bar">
-          <div class="exp-fill" :style="{ width: shop.previews[kind].ringFill * 100 + '%' }" />
+          <div class="exp-fill" :style="{ width: shop.previews[kind].progress * 100 + '%' }" />
         </div>
         <div class="stat-foot">
           <small
             >{{ formatNumber(progression.experience) }} /
             {{ formatNumber(shop.previews[kind].cost) }} exp ({{
-              formatNumber(shop.previews[kind].ringFill * 100, 0)
+              formatNumber(shop.previews[kind].progress * 100, 0)
             }}%)</small
           >
           <button
@@ -110,6 +98,7 @@ onBeforeUnmount(() => {
             Buy ×{{ formatNumber(shop.previews[kind].count) }}
           </button>
         </div>
+        <PassiveUnlockRow :kind="kind" />
       </section>
     </div>
   </aside>
@@ -211,32 +200,6 @@ onBeforeUnmount(() => {
   background: var(--color-background-mute);
 }
 
-.quantity-selector {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.3rem;
-  padding: 0.75rem 1.1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.quantity-selector button {
-  padding: 0.5rem 0;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--color-text);
-  background: var(--color-background-mute);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.quantity-selector button.chosen {
-  color: #0b1230;
-  background: linear-gradient(90deg, #e6e6e6, #ffffff);
-  border-color: #ffffff;
-}
-
 .drawer-body {
   flex: 1;
   overflow-y: auto;
@@ -275,6 +238,11 @@ onBeforeUnmount(() => {
 
 .stat-change {
   font-size: 0.85rem;
+}
+
+.stat-change b,
+.stat-gain {
+  color: var(--hue);
 }
 
 .exp-bar {

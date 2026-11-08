@@ -92,9 +92,12 @@ export const useSetupStore = defineStore('setup', () => {
 
   watch(savedSetups, (setups) => persistSavedSetups(setups), { deep: true, flush: 'sync' })
 
+  function findSetup(name: string | undefined): SavedSetup | undefined {
+    return [...presetSetups, ...savedSetups.value].find((entry) => entry.name === name)
+  }
+
   const loadedSetupName = computed(() => {
-    const name = lastLoadedSetupName.value
-    const setup = [...presetSetups, ...savedSetups.value].find((entry) => entry.name === name)
+    const setup = findSetup(lastLoadedSetupName.value)
     const isStillLoaded = setup !== undefined && isSamePlacement(setup.placement, placement.value)
     return isStillLoaded ? setup.name : undefined
   })
@@ -154,7 +157,7 @@ export const useSetupStore = defineStore('setup', () => {
 
   function didLoadSetup(name: string): boolean {
     if (isLocked.value) return false
-    const setup = [...presetSetups, ...savedSetups.value].find((entry) => entry.name === name)
+    const setup = findSetup(name)
     if (!setup) return false
     placement.value = [...setup.placement]
     lastLoadedSetupName.value = setup.name

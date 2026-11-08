@@ -2,12 +2,19 @@
 import { computed } from 'vue'
 import { formatNumber } from '@/domain/format'
 import type { ChampionUpgradeKind } from '@/domain/championUpgrade'
-import { PASSIVE_GROWTH_RULES, type ActionSource } from '@/domain/passiveGrowth'
+import {
+  PASSIVE_GROWTH_RULES,
+  passiveLevelCost,
+  passiveMultiplier,
+  type ActionSource,
+} from '@/domain/passiveGrowth'
+import { useProgressionStore } from '@/stores/progression'
 import { useShopStore } from '@/stores/shop'
 
 const properties = defineProps<{ kind: ChampionUpgradeKind }>()
 
 const shop = useShopStore()
+const progression = useProgressionStore()
 
 const actionSourceLabels: Record<ActionSource, string> = {
   damageDealt: 'damage dealt',
@@ -16,6 +23,8 @@ const actionSourceLabels: Record<ActionSource, string> = {
 }
 
 const offer = computed(() => shop.passiveUnlocks[properties.kind])
+
+const growth = computed(() => progression.passiveGrowth[properties.kind])
 
 const sourceLabel = computed(() => {
   const source = PASSIVE_GROWTH_RULES[properties.kind].source
@@ -30,10 +39,21 @@ const sourceLabel = computed(() => {
       class="passive-unlock-button"
       :class="{ affordable: offer.affordable }"
       :disabled="!offer.affordable"
-      @click.stop="shop.didUnlockPassive(kind)"
+      @click.stop="progression.didUnlockPassive(kind)"
     >
       Unlock {{ formatNumber(offer.cost) }} exp
     </button>
+  </div>
+  <div v-else-if="growth.unlocked" class="passive-unlock-row">
+    <span class="passive-unlock-text"
+      >Passive Lv {{ formatNumber(growth.level) }}, ×{{
+        formatNumber(passiveMultiplier(kind, growth.level), 2)
+      }}</span
+    >
+    <span class="passive-unlock-text"
+      >{{ formatNumber(growth.exp) }} /
+      {{ formatNumber(passiveLevelCost(kind, growth.level)) }} exp</span
+    >
   </div>
 </template>
 

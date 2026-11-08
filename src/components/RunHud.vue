@@ -3,25 +3,10 @@ import { useRunStore } from '@/stores/run'
 import { useSetupStore } from '@/stores/setup'
 import { useProgressionStore } from '@/stores/progression'
 import { formatNumber } from '@/domain/format'
-import { CHAMPION_UPGRADE_KINDS, type ChampionUpgradeKind } from '@/domain/championUpgrade'
-import {
-  hasPassiveSource,
-  passiveLevelCost,
-  passiveMultiplier,
-  PASSIVE_GROWTH_RULES,
-} from '@/domain/passiveGrowth'
 
 const run = useRunStore()
 const setup = useSetupStore()
 const progression = useProgressionStore()
-const passiveKinds = CHAMPION_UPGRADE_KINDS.filter(hasPassiveSource)
-
-const championUpgradeLabels: Record<ChampionUpgradeKind, string> = {
-  damage: 'Damage',
-  attackSpeed: 'Attack Speed',
-  hp: 'HP',
-  regen: 'Regen',
-}
 </script>
 
 <template>
@@ -151,34 +136,6 @@ const championUpgradeLabels: Record<ChampionUpgradeKind, string> = {
         <span>Ladder Level</span>
         <span class="value">{{ formatNumber(progression.ladderLevel) }}</span>
       </div>
-    </section>
-
-    <section class="panel">
-      <h2>Passive Growth</h2>
-      <ul class="upgrade-list">
-        <li v-for="kind in passiveKinds" :key="kind" class="upgrade-row">
-          <span v-if="progression.passiveGrowth[kind].unlocked">
-            {{ championUpgradeLabels[kind] }} (Lv {{ progression.passiveGrowth[kind].level }}, ×{{
-              formatNumber(passiveMultiplier(kind, progression.passiveGrowth[kind].level), 2)
-            }}, {{ formatNumber(progression.passiveGrowth[kind].exp) }}/{{
-              formatNumber(passiveLevelCost(kind, progression.passiveGrowth[kind].level))
-            }}
-            exp)
-          </span>
-          <template v-else>
-            <span
-              >{{ championUpgradeLabels[kind] }} (from
-              {{ PASSIVE_GROWTH_RULES[kind].source }})</span
-            >
-            <button
-              :disabled="progression.experience < progression.passiveUnlockCostOf(kind)"
-              @click="progression.didUnlockPassive(kind)"
-            >
-              Unlock ({{ formatNumber(progression.passiveUnlockCostOf(kind)) }} exp)
-            </button>
-          </template>
-        </li>
-      </ul>
     </section>
 
     <section class="panel">
