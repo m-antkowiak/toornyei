@@ -2,6 +2,10 @@
 
 Before responding, rate confidence (0-100%) on three things: what the prompt is asking, what the correct response is, and what work it takes to get there. At 97% or above, proceed. Below 97%, open the reply with a bold line in the form `**Confidence: NN% — <why it's low>**`, then ask the single question that would raise it the most, instead of guessing.
 
+## Response style
+
+Open every reply with the answer or the result. End on the result, or on one concrete next action when work is unfinished. Keep lists to five items per group. Write sentences with commas and periods only. Give each sentence one thought, in active voice, with direct verbs.
+
 ## Code style
 
 Well-named identifiers carry the meaning, in `src/` and in any language. ESLint (`no-comments/disallowComments`) enforces this.
