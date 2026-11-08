@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useRunStore } from '@/stores/run'
 import { useSetupStore } from '@/stores/setup'
 import { useProgressionStore } from '@/stores/progression'
@@ -16,25 +15,12 @@ const run = useRunStore()
 const setup = useSetupStore()
 const progression = useProgressionStore()
 const passiveKinds = CHAMPION_UPGRADE_KINDS.filter(hasPassiveSource)
-const isDevelopment = import.meta.env.DEV
 
 const championUpgradeLabels: Record<ChampionUpgradeKind, string> = {
   damage: 'Damage',
   attackSpeed: 'Attack Speed',
   hp: 'HP',
   regen: 'Regen',
-}
-
-const setupName = ref('')
-
-function saveSetup() {
-  if (setup.didSaveSetup(setupName.value)) setupName.value = ''
-}
-
-function hardReset() {
-  progression.hardReset()
-  setup.removeAllSavedSetups()
-  globalThis.location.reload()
 }
 </script>
 
@@ -67,27 +53,6 @@ function hardReset() {
       <div v-else-if="run.runStatus === 'victorious'" class="post-run-controls">
         <button @click="run.prestige()">Prestige</button>
       </div>
-    </section>
-
-    <section v-if="run.runStatus === 'setup'" class="panel">
-      <h2>Saved Setups</h2>
-      <form class="save-row" @submit.prevent="saveSetup()">
-        <input v-model="setupName" type="text" placeholder="Setup name" aria-label="Setup name" />
-        <button type="submit" :disabled="setupName.trim() === ''">Save</button>
-      </form>
-      <ul class="upgrade-list">
-        <li v-for="preset in setup.presetSetups" :key="preset.name" class="upgrade-row">
-          <span>{{ preset.name }}</span>
-          <button @click="setup.didLoadSetup(preset.name)">Load</button>
-        </li>
-        <li v-for="saved in setup.savedSetups" :key="saved.name" class="upgrade-row">
-          <span>{{ saved.name }}</span>
-          <span class="row-actions">
-            <button @click="setup.didLoadSetup(saved.name)">Load</button>
-            <button @click="setup.didRemoveSetup(saved.name)">Remove</button>
-          </span>
-        </li>
-      </ul>
     </section>
 
     <section class="panel">
@@ -252,8 +217,6 @@ function hardReset() {
         </li>
       </ul>
     </section>
-
-    <button v-if="isDevelopment" @click="hardReset()">Dev: hard reset everything</button>
   </aside>
 </template>
 
@@ -292,22 +255,6 @@ function hardReset() {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.5rem;
-}
-
-.row-actions {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.save-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.6rem;
-}
-
-.save-row input {
-  flex: 1;
-  min-width: 0;
 }
 
 .stat-row {

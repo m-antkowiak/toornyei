@@ -253,6 +253,63 @@ describe('setup store', () => {
     })
   })
 
+  describe('loaded setup', () => {
+    it('starts with no setup loaded', () => {
+      const store = useSetupStore()
+
+      expect(store.loadedSetupName).toBeUndefined()
+    })
+
+    it('marks the setup just loaded', () => {
+      const store = useSetupStore()
+      store.didPlaceType(0, 'brute')
+      store.didSaveSetup('mine')
+
+      store.didLoadSetup(ALL_GRUNTS_SETUP_NAME)
+
+      expect(store.loadedSetupName).toBe(ALL_GRUNTS_SETUP_NAME)
+    })
+
+    it('drops the mark once the placement drifts from the loaded setup', () => {
+      const store = useSetupStore()
+      store.didLoadSetup(ALL_GRUNTS_SETUP_NAME)
+
+      store.didPlaceType(0, 'brute')
+
+      expect(store.loadedSetupName).toBeUndefined()
+    })
+
+    it('restores the mark when the placement matches the loaded setup again', () => {
+      const store = useSetupStore()
+      store.didLoadSetup(ALL_GRUNTS_SETUP_NAME)
+      store.didPlaceType(0, 'brute')
+
+      store.didPlaceType(0, 'grunt')
+
+      expect(store.loadedSetupName).toBe(ALL_GRUNTS_SETUP_NAME)
+    })
+
+    it('marks the setup just saved', () => {
+      const store = useSetupStore()
+      store.didLoadSetup(ALL_GRUNTS_SETUP_NAME)
+      store.didPlaceType(0, 'brute')
+
+      store.didSaveSetup('mine')
+
+      expect(store.loadedSetupName).toBe('mine')
+    })
+
+    it('drops the mark when the loaded setup is removed', () => {
+      const store = useSetupStore()
+      store.didSaveSetup('mine')
+      store.didLoadSetup('mine')
+
+      store.didRemoveSetup('mine')
+
+      expect(store.loadedSetupName).toBeUndefined()
+    })
+  })
+
   describe('removing saved setups', () => {
     it('removes a saved setup by name and leaves the others', () => {
       const store = useSetupStore()

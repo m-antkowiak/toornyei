@@ -41,6 +41,10 @@ function createDefaultPlacement(): Placement {
   )
 }
 
+function isSamePlacement(first: Placement, second: Placement): boolean {
+  return first.length === second.length && first.every((typeId, slot) => typeId === second[slot])
+}
+
 function parsePlacement(raw: unknown): Placement | undefined {
   if (!Array.isArray(raw) || raw.length !== ENEMY_SLOT_COUNT) return undefined
   const placement = createEmptyPlacement()
@@ -84,8 +88,16 @@ export const useSetupStore = defineStore('setup', () => {
   const isLocked = ref(false)
   const savedSetups = ref<SavedSetup[]>(loadSavedSetups())
   const presetSetups = createPresetSetups()
+  const lastLoadedSetupName = ref<string | undefined>()
 
   watch(savedSetups, (setups) => persistSavedSetups(setups), { deep: true, flush: 'sync' })
+
+  const loadedSetupName = computed(() => {
+    const name = lastLoadedSetupName.value
+    const setup = [...presetSetups, ...savedSetups.value].find((entry) => entry.name === name)
+    const isStillLoaded = setup !== undefined && isSamePlacement(setup.placement, placement.value)
+    return isStillLoaded ? setup.name : undefined
+  })
 
   const isComplete = computed(() => placement.value.every((slot) => slot !== undefined))
 
@@ -125,6 +137,7 @@ export const useSetupStore = defineStore('setup', () => {
     } else {
       savedSetups.value[existing] = saved
     }
+    lastLoadedSetupName.value = trimmed
     return true
   }
 
@@ -144,6 +157,7 @@ export const useSetupStore = defineStore('setup', () => {
     const setup = [...presetSetups, ...savedSetups.value].find((entry) => entry.name === name)
     if (!setup) return false
     placement.value = [...setup.placement]
+    lastLoadedSetupName.value = setup.name
     return true
   }
 
@@ -153,6 +167,7 @@ export const useSetupStore = defineStore('setup', () => {
     isComplete,
     savedSetups,
     presetSetups,
+    loadedSetupName,
     didPlaceType,
     didClearSlot,
     lockPlacement,
