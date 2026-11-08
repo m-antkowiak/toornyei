@@ -31,7 +31,7 @@ export interface PassiveUnlockOffer {
   shortfall: number
 }
 
-export type Drawer = 'utility'
+export type Drawer = 'utility' | 'shop'
 
 export const useShopStore = defineStore('shop', () => {
   const progression = useProgressionStore()
@@ -97,6 +97,10 @@ export const useShopStore = defineStore('shop', () => {
       >,
   )
 
+  const isAnyAffordable = computed(() =>
+    CHAMPION_UPGRADE_KINDS.some((kind) => previews.value[kind].affordable),
+  )
+
   function passiveUnlockOfferOf(kind: ChampionUpgradeKind): PassiveUnlockOffer | undefined {
     if (!hasPassiveSource(kind) || progression.passiveGrowth[kind].unlocked) return undefined
     const cost = progression.passiveUnlockCostOf(kind)
@@ -130,6 +134,7 @@ export const useShopStore = defineStore('shop', () => {
     buyQuantity,
     selectBuyQuantity,
     previews,
+    isAnyAffordable,
     didBuy,
     passiveUnlocks,
     didUnlockPassive,

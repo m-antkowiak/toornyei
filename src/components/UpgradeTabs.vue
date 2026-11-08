@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import UpgradeTab, { type UpgradeTabLook } from '@/components/UpgradeTab.vue'
+import UpgradeTab from '@/components/UpgradeTab.vue'
+import { CHAMPION_UPGRADE_LOOKS } from '@/components/championUpgradeLooks'
 import { formatNumber } from '@/domain/format'
 import {
   CHAMPION_UPGRADE_KINDS,
@@ -25,13 +26,6 @@ const SPARK_DISTANCE_PX = 40
 
 const shop = useShopStore()
 const progression = useProgressionStore()
-
-const tabLooks: Record<ChampionUpgradeKind, UpgradeTabLook> = {
-  damage: { label: 'Damage', icon: '⚔', hue: '#f59e3b', statDecimals: 1 },
-  attackSpeed: { label: 'Attack Speed', icon: '⚡', hue: '#7aa7ff', statDecimals: 2 },
-  hp: { label: 'HP', icon: '♥', hue: '#3ccf8e', statDecimals: 1 },
-  regen: { label: 'Regen', icon: '✚', hue: '#c08cff', statDecimals: 2 },
-}
 
 const deniedKind = ref<ChampionUpgradeKind>()
 const denialShortfall = ref(0)
@@ -109,7 +103,7 @@ onBeforeUnmount(clearDenial)
       v-for="kind in CHAMPION_UPGRADE_KINDS"
       :key="kind"
       :kind="kind"
-      :look="tabLooks[kind]"
+      :look="CHAMPION_UPGRADE_LOOKS[kind]"
       :preview="shop.previews[kind]"
       :experience="progression.experience"
       :is-denied="deniedKind === kind"
@@ -144,6 +138,12 @@ onBeforeUnmount(clearDenial)
   align-items: flex-end;
   gap: 0.4rem;
   transform: translateY(-50%);
+}
+
+@media (max-width: 640px) {
+  .upgrade-tabs {
+    display: none;
+  }
 }
 
 .quantity-selector {
