@@ -24,7 +24,7 @@ Work in progress. The current phase is about mechanics and game systems. Visual 
 
 ## How it's built
 
-The project is an experiment in building a real codebase entirely through AI agents ([Claude Code](https://claude.com/claude-code)), with a human acting as designer, architect and reviewer. The agent workflow is built on [mattpocock/skills](https://github.com/mattpocock/skills), kept in [`.agents/skills`](./.agents/skills).
+The project is an experiment in building a real codebase entirely through AI agents ([Claude Code](https://claude.com/claude-code)), with a human acting as designer, architect and reviewer. The agent workflow is built on [mattpocock/skills](https://github.com/mattpocock/skills), kept in [`.claude/skills`](./.claude/skills).
 
 Each feature goes through the same pipeline:
 
